@@ -1,0 +1,44 @@
+name: Package modeling resources
+on: push
+permissions:
+  contents: write
+jobs:
+  package:
+    if: github.ref == 'refs/heads/package-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 63c6ea6105c992f40294cd7703674203a0a4576a
+          lfs: true
+          persist-credentials: false
+      - name: Verify and package
+        run: |
+          git lfs fsck
+          python3 - <<'PY'
+          import subprocess,zipfile,pathlib,hashlib
+          files=[pathlib.Path(p) for p in subprocess.check_output(['git','ls-files','-z']).decode().split('\0') if p and p not in ('.gitattributes','README.md')]
+          assert len(files)==4254
+          groups=[]
+          for p in sorted(files,key=lambda p:-p.stat().st_size):
+              with p.open('rb') as f: assert not f.read(64).startswith(b'version https://git-lfs.github.com/spec/')
+              for g in groups:
+                  if g[0]+p.stat().st_size<1900000000:break
+              else:
+                  g=[0,[]]
+                  groups.append(g)
+              g[0]+=p.stat().st_size
+              g[1].append(p)
+          for i,(_,paths) in enumerate(groups,1):
+              name=f'resources-{i:02}-of-{len(groups):02}.zip'
+              with zipfile.ZipFile(name,'w',zipfile.ZIP_DEFLATED,compresslevel=1) as z:
+                  for p in sorted(paths):z.write(p)
+              with zipfile.ZipFile(name) as z:assert z.testzip() is None
+          PY
+          sha256sum resources-*.zip > SHA256SUMS.txt
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0 resources-*.zip SHA256SUMS.txt --target 63c6ea6105c992f40294cd7703674203a0a4576a --title '数模资料完整下载 · 4,254 个文件' --notes '请下载下方全部 resources 开头的 ZIP 文件，分别解压到同一个文件夹即可。每个包可独立解压。SHA256SUMS.txt 用于校验。GitHub 自动生成的 Source code 不含完整大文件。'

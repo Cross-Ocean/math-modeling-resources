@@ -1,0 +1,20 @@
+function mm=xiex(xyobj,xyimg)
+
+k=size(xyobj,2);
+oj=xyobj';
+oj=[oj zeros(k,8) oj];
+oj=oj';
+oj=reshape(oj,8,k*2);
+oj=oj';
+obj=xyobj;
+obj=[obj(1:3,:);obj(1:3,:) ];
+obj=reshape(obj,3,k*2);
+obj=obj';
+imgg=xyimg;
+imgg(3,:)=[];
+imgg=reshape(imgg,k*2,1);
+obj=obj.*[imgg imgg imgg];
+obj=-obj;
+oj=[oj obj];
+mij=oj\imgg;
+mm=reshape([mij;1],4,3)';

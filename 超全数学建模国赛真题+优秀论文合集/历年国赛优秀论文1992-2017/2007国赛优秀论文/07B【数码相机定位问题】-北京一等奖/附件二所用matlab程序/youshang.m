@@ -1,0 +1,25 @@
+x=[223
+    231
+    227
+    243
+    247
+    247
+    243
+    238
+    228
+    223];
+y=[75
+    66
+    69
+    66
+    71
+    83
+    88
+    91
+    91
+    86];
+n=length(y);
+p=y.^2;
+t=[ones(n,1),p,x,x.^2,x.*y];
+[b,bint,r,rint,stats]=regress(y,t);
+b,bint,r,rint,stats
